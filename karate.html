@@ -26,14 +26,16 @@
   .counter{text-align:right;font-size:18px;color:var(--mute);line-height:1.5}
   .counter b{color:var(--txt);font-size:24px}
   .stations{flex:1;display:grid;grid-template-columns:repeat(3,1fr);gap:18px;min-height:0}
-  .st{background:var(--panel);border:2px solid var(--line);border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:12px;transition:border-color .2s}
+  .st{background:var(--panel);border:2px solid var(--line);border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:12px;transition:border-color .2s;min-height:0;overflow:hidden}
   .st.active{border-color:var(--green)}
   .st.moving{border-color:var(--amber)}
   .st-head{display:flex;justify-content:space-between;align-items:center}
   .st-name{font-size:20px;font-weight:700}
   .st-sub{font-size:14px;color:var(--mute)}
   .group{font-size:20px;font-weight:800;padding:6px 14px;border-radius:999px;background:var(--blue);color:#fff}
-  .ex{font-size:34px;font-weight:800;line-height:1.15;margin-top:6px}
+  .fig{display:flex;justify-content:center;background:#0f131b;border-radius:10px;padding:6px}
+  .fig svg{width:150px;height:150px}
+  .ex{font-size:34px;font-weight:800;line-height:1.15;margin-top:4px}
   .cue{font-size:19px;color:var(--mute);line-height:1.4}
   .next{margin-top:auto;font-size:17px;color:var(--amber);border-top:1px solid var(--line);padding-top:12px;line-height:1.4}
   .next b{color:var(--txt)}
@@ -89,34 +91,57 @@ const STATIONS = [
 ];
 const GROUPS = ["Group A", "Group B", "Group C"];
 
-// Exercises by round (rounds 1-4), each with one entry per station
+// Exercises by round (rounds 1-4), one entry per station.
+// "pose" picks the simple stick-figure drawing shown with each exercise.
 const ROUNDS = [
   [ // Round 1
-    { title: "Lead-Leg Round Kick", cue: "Left leg forward" },
-    { title: "Outside Crescent Kick", cue: "Two kicks, switch stance, two kicks" },
-    { title: "Bird Dog", cue: "" }
+    { title: "Lead-Leg Round Kick", cue: "Left leg forward", pose: "kick" },
+    { title: "Outside Crescent Kick", cue: "Two kicks, switch stance, two kicks", pose: "crescent" },
+    { title: "Bird Dog", cue: "", pose: "bird" }
   ],
   [ // Round 2
-    { title: "Rear-Leg Round Kick", cue: "Right leg back" },
-    { title: "World's Greatest Stretch", cue: "Deep lunge, same-side hand reaches overhead" },
-    { title: "Cossack Shift Stretch", cue: "Sit into left side, shift to right side" }
+    { title: "Rear-Leg Round Kick", cue: "Right leg back", pose: "kick" },
+    { title: "World's Greatest Stretch", cue: "Deep lunge, same-side hand reaches overhead", pose: "wgs" },
+    { title: "Cossack Shift Stretch", cue: "Sit into left side, shift to right side", pose: "cossack" }
   ],
   [ // Round 3
-    { title: "Lead-Leg Round Kick", cue: "Right leg forward" },
-    { title: "Inside Crescent Kick", cue: "Two kicks, switch stance, two kicks" },
-    { title: "Cat-Cow Stretch", cue: "" }
+    { title: "Lead-Leg Round Kick", cue: "Right leg forward", pose: "kick" },
+    { title: "Inside Crescent Kick", cue: "Two kicks, switch stance, two kicks", pose: "crescent" },
+    { title: "Cat-Cow Stretch", cue: "", pose: "cat" }
   ],
   [ // Round 4
-    { title: "Rear-Leg Round Kick", cue: "Left leg back" },
-    { title: "Hand-Release Push-Up", cue: "" },
-    { title: "World's Greatest Stretch", cue: "Opposite side" }
+    { title: "Rear-Leg Round Kick", cue: "Left leg back", pose: "kick" },
+    { title: "Hand-Release Push-Up", cue: "", pose: "pushup" },
+    { title: "World's Greatest Stretch", cue: "Opposite side", pose: "wgs" }
   ]
 ];
+
+// Simple stick figures, drawn on a 100 x 100 grid with the floor at y = 96
+const POSES = {
+  kick:     { head: [50, 20], lines: [[50,30,50,58],[50,36,40,46],[40,46,44,34],[50,36,60,46],[60,46,56,34],[50,58,52,78],[52,78,50,96],[50,58,30,56],[30,56,12,58]] },
+  crescent: { head: [50, 20], lines: [[50,30,50,58],[50,36,40,46],[40,46,44,34],[50,36,60,46],[60,46,56,34],[50,58,52,78],[52,78,50,96],[50,58,66,60],[66,60,80,80]] },
+  bird:     { head: [84, 44], lines: [[80,50,36,58],[70,54,70,96],[70,54,92,48],[36,58,36,96],[36,58,14,50]] },
+  wgs:      { head: [50, 30], lines: [[50,40,46,62],[46,62,34,80],[34,80,34,96],[46,62,62,80],[62,80,78,96],[50,42,62,26],[50,42,40,60]] },
+  cossack:  { head: [50, 30], lines: [[50,40,50,62],[50,62,30,78],[30,78,30,96],[50,62,88,96],[50,42,30,44],[50,42,70,44]] },
+  cat:      { head: [80, 46], lines: [[76,52,50,44],[50,44,26,56],[74,54,74,96],[30,56,30,96],[70,58,70,96]] },
+  pushup:   { head: [84, 40], lines: [[78,46,20,72],[78,46,78,96],[78,46,92,50]] }
+};
 
 // ---- Helpers ------------------------------------------------------------
 const roundOf    = t => Math.floor(t / 3);                 // rotation index -> round index
 const stationOf = (g, t) => (g + t) % 3;                   // group g's station at rotation t
 const groupAt   = (s, t) => (((s - t) % 3) + 3) % 3;       // which group is at station s at rotation t
+
+function figSVG(key) {
+  const p = POSES[key];
+  if (!p) return "";
+  const lines = p.lines.map(([x1, y1, x2, y2]) => '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '"/>').join("");
+  return '<svg viewBox="0 0 100 100" aria-hidden="true">' +
+    '<line x1="5" y1="96" x2="95" y2="96" stroke="#4b5563" stroke-width="2"/>' +
+    '<g stroke="#e5e7eb" stroke-width="5" stroke-linecap="round" fill="none">' + lines + '</g>' +
+    '<circle cx="' + p.head[0] + '" cy="' + p.head[1] + '" r="7" fill="#e5e7eb"/>' +
+    '</svg>';
+}
 
 // ---- State --------------------------------------------------------------
 let slot = 0, phase = "ready", left = WORK, running = false;
@@ -124,12 +149,22 @@ let last = 0, ac = null;
 
 const $ = id => document.getElementById(id);
 
-function beep(freq = 880, dur = 0.25) {
+// Synthesized bell: a fundamental tone plus two overtones that fade at different speeds
+function bell(base = 660, dur = 1.4) {
   try {
     ac = ac || new (window.AudioContext || window.webkitAudioContext)();
-    const o = ac.createOscillator(), g = ac.createGain();
-    o.frequency.value = freq; o.connect(g); g.connect(ac.destination);
-    g.gain.value = 0.2; o.start(); o.stop(ac.currentTime + dur);
+    const now = ac.currentTime;
+    [1, 2.76, 5.4].forEach((ratio, i) => {
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.type = "sine";
+      o.frequency.value = base * ratio;
+      const amp = [0.4, 0.18, 0.08][i];
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.linearRampToValueAtTime(amp, now + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + dur / (i + 1));
+      o.connect(g); g.connect(ac.destination);
+      o.start(now); o.stop(now + dur);
+    });
   } catch (e) {}
 }
 
@@ -153,12 +188,13 @@ function tick(now) {
 function advance() {
   if (phase === "work") {
     if (slot >= SLOTS - 1) {
-      phase = "done"; running = false; left = 0; beep(660, 0.6);
+      phase = "done"; running = false; left = 0;
+      bell(660, 2.2); setTimeout(() => bell(660, 2.2), 1600);
       return;
     }
-    phase = "rotate"; left = ROT; beep(520, 0.3);
+    phase = "rotate"; left = ROT; bell(440, 0.8);
   } else if (phase === "rotate") {
-    slot++; phase = "work"; left = WORK; beep(880, 0.4);
+    slot++; phase = "work"; left = WORK; bell(660, 1.2);
   }
 }
 
@@ -166,7 +202,7 @@ function toggle() {
   if (phase === "done") return;
   if (phase === "ready") { phase = "work"; left = WORK; }
   running = !running;
-  if (running) beep(880, 0.15);
+  if (running) bell(660, 1.0);
 }
 
 function reset() {
@@ -205,6 +241,7 @@ function render() {
       '<div class="st-head"><div><div class="st-name">' + STATIONS[s].name + '</div>' +
       '<div class="st-sub">' + STATIONS[s].sub + '</div></div>' +
       '<div class="group">' + GROUPS[g] + '</div></div>' +
+      '<div class="fig">' + figSVG(ex.pose) + '</div>' +
       '<div class="ex">' + ex.title + '</div>' +
       (ex.cue ? '<div class="cue">' + ex.cue + '</div>' : '') +
       (moving ? '<div class="cue">Move back one station</div>' : '') +
